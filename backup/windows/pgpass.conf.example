@@ -1,0 +1,5 @@
+# %APPDATA%\postgresql\pgpass.conf  (для служби SYSTEM: C:\Windows\System32\config\systemprofile\AppData\Roaming\postgresql\pgpass.conf)
+# host:port:database:user:password
+localhost:5432:*:backup_user:Backup#2026
+localhost:5432:*:postgres:<пароль postgres>
+localhost:5432:replication:backup_user:Backup#2026

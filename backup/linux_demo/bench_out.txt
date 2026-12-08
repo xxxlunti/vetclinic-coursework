@@ -1,0 +1,16 @@
+NOTICE:  database "benchdb" does not exist, skipping
+Розмір БД: 606 MB
+Операція                   |   Час с | Розмір
+pg_dump -Fp (plain SQL)            |      1.9 с |     372M
+pg_dump -Fc (custom, gzip 6)       |      2.2 с |      11M
+pg_dump -Fc -Z 0 (без стиснення) |      2.5 с |     392M
+pg_dump -Fc -Z zstd:3              |      1.7 с |     3.1M
+pg_dump -Fd -j 1                   |      2.5 с |      11M
+pg_dump -Fd -j 4                   |      2.0 с |      11M
+pg_dump -Ft (tar)                  |      2.9 с |     372M
+pg_basebackup -Ft -z (fast ckpt)   |      9.0 с |      39M
+NOTICE:  database "r1" does not exist, skipping
+NOTICE:  database "r4" does not exist, skipping
+psql < plain SQL                   |      6.1 с |        -
+pg_restore -Fc -j 1                |      5.9 с |        -
+pg_restore -Fd -j 4                |      5.9 с |        -

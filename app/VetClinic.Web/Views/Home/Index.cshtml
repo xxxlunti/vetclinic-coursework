@@ -1,0 +1,53 @@
+@model Dashboard
+@{ ViewData["Title"] = "Головна"; }
+<h2 class="page-title mb-4">Панель клініки · @DateTime.Today.ToString("dd.MM.yyyy")</h2>
+<div class="row g-3 mb-4">
+    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value">@Model.TodayAppointments</div><div class="label">Прийомів сьогодні</div></div><i class="bi bi-calendar-check"></i></div></div>
+    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value">@Model.Patients</div><div class="label">Пацієнтів</div></div><i class="bi bi-heart"></i></div></div>
+    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value">@Model.Owners</div><div class="label">Клієнтів</div></div><i class="bi bi-people"></i></div></div>
+    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value">@Ui.Money(Model.MonthRevenue)</div><div class="label">Надходження за місяць</div></div><i class="bi bi-graph-up-arrow"></i></div></div>
+    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value text-danger">@Ui.Money(Model.TotalDebt)</div><div class="label">Борги клієнтів</div></div><i class="bi bi-exclamation-diamond"></i></div></div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="mb-0">Розклад на сьогодні</h5>
+                <a class="btn btn-sm btn-primary" asp-controller="Appointments" asp-action="Book"><i class="bi bi-plus-lg"></i> Записати</a>
+            </div>
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Час</th><th>Каб.</th><th>Лікар</th><th>Пацієнт</th><th>Причина</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var s in Model.Today)
+                {
+                    <tr><td>@s.TimeFrom–@s.TimeTo</td><td>@s.RoomNumber</td><td>@s.Doctor</td><td>@s.Patient</td><td class="small">@s.Reason</td>
+                        <td><a class="btn btn-sm btn-outline-success" asp-controller="Appointments" asp-action="Complete" asp-route-id="@s.AppointmentId">Прийняти</a></td></tr>
+                }
+                @if (!Model.Today.Any()) { <tr><td colspan="6" class="text-muted">На сьогодні записів немає</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card p-3 mb-3">
+            <h5>Нагадування про ревакцинацію</h5>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Пацієнт</th><th>Вакцина</th><th>Строк</th><th>Телефон</th></tr></thead>
+                <tbody>
+                @foreach (var v in Model.VaccinationsDue)
+                {
+                    <tr><td><a asp-controller="Pets" asp-action="Details" asp-route-id="@v.PetId">@v.PetName</a></td><td class="small">@v.Vaccine</td>
+                        <td><span class="badge @(v.DaysLeft < 0 ? "bg-danger" : "bg-warning text-dark")">@v.NextDueOn.ToString("dd.MM.yy")</span></td><td class="small">@v.Phone</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.LowStock.Any())
+        {
+            <div class="card p-3 border-start border-danger border-4">
+                <h5><i class="bi bi-box-seam"></i> Закінчуються препарати</h5>
+                @foreach (var m in Model.LowStock) { <div>@m.Name — @m.StockQty @m.Unit (мін. @m.MinStockQty)</div> }
+            </div>
+        }
+    </div>
+</div>

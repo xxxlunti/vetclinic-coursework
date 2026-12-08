@@ -1,0 +1,45 @@
+@{
+    ViewData["Title"] = "Звіти";
+    var months = ((IEnumerable<MonthRevenue>)ViewBag.Months).ToList();
+    var cats = ((IEnumerable<CategoryRevenue>)ViewBag.Categories).ToList();
+    var load = (IEnumerable<VetLoad>)ViewBag.VetLoad;
+    var max = months.Any() ? months.Max(m => m.Revenue) : 1;
+    var catTotal = cats.Sum(c => c.Revenue);
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="page-title mb-0">Звіти</h2>
+    <form asp-action="Refresh" method="post"><button class="btn btn-outline-primary"><i class="bi bi-arrow-repeat"></i> REFRESH MATERIALIZED VIEW</button></form>
+</div>
+<div class="card p-3 mb-3">
+    <h5>Виручка за 12 місяців, ₴ (mv_monthly_revenue)</h5>
+    <div class="bar-wrap mt-3">
+    @foreach (var m in months)
+    {
+        <div class="bar-col" title="@Ui.Money(m.Revenue)">
+            <div class="small fw-semibold">@((m.Revenue / 1000).ToString("F0"))к</div>
+            <div class="bar" style="height:@((int)(170 * m.Revenue / max))px"></div>
+            <div>@m.Month.ToString("MM.yy")</div>
+        </div>
+    }
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-5"><div class="card p-3">
+        <h5>Структура виручки за рік</h5>
+        @foreach (var c in cats)
+        {
+            var pct = catTotal == 0 ? 0 : 100 * c.Revenue / catTotal;
+            <div class="d-flex justify-content-between small"><span>@c.Category</span><span>@Ui.Money(c.Revenue) (@pct.ToString("F1")%)</span></div>
+            <div class="progress mb-2" style="height:8px"><div class="progress-bar" style="width:@pct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)%;background:#0f766e"></div></div>
+        }
+    </div></div>
+    <div class="col-lg-7"><div class="card p-3">
+        <h5>Навантаження лікарів у поточному місяці</h5>
+        <table class="table table-sm mb-0"><thead><tr><th>Лікар</th><th>Спеціалізація</th><th>Завершено</th><th>Заплановано</th><th>Втрачено</th><th>Годин</th></tr></thead><tbody>
+        @foreach (var v in load)
+        {
+            <tr><td>@v.Doctor</td><td>@v.Specialization</td><td>@v.Completed</td><td>@v.Planned</td><td>@v.Lost</td><td>@v.HoursWorked</td></tr>
+        }
+        </tbody></table>
+    </div></div>
+</div>

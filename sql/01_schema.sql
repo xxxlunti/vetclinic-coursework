@@ -1,0 +1,276 @@
+-- =====================================================================
+--  Курсова робота з дисципліни «Бази даних»
+--  Тема: «Облік пацієнтів і прийомів ветеринарної клініки»
+--  Виконав: Чернадчук Владислав, група 4КІ1
+--  Файл 01_schema.sql — створення бази даних, схеми, типів і таблиць
+--  СКБД: PostgreSQL 16
+-- =====================================================================
+
+-- Створення БД виконується окремо від підключення до неї:
+--   CREATE DATABASE vetclinic ENCODING 'UTF8' TEMPLATE template0;
+--   \c vetclinic
+
+CREATE EXTENSION IF NOT EXISTS btree_gist;   -- для обмеження EXCLUDE (перетин прийомів)
+
+DROP SCHEMA IF EXISTS vet CASCADE;
+CREATE SCHEMA vet;
+COMMENT ON SCHEMA vet IS 'Облік пацієнтів і прийомів ветеринарної клініки';
+
+SET search_path TO vet, public;
+
+-- ---------------------------------------------------------------------
+--  Перелічувані типи
+-- ---------------------------------------------------------------------
+CREATE TYPE vet.sex_t AS ENUM ('самець', 'самка', 'невідомо');
+COMMENT ON TYPE vet.sex_t IS 'Стать тварини';
+
+CREATE TYPE vet.appointment_status_t AS ENUM
+    ('заплановано', 'триває', 'завершено', 'скасовано', 'неявка');
+COMMENT ON TYPE vet.appointment_status_t IS 'Стан прийому';
+
+CREATE TYPE vet.payment_method_t AS ENUM ('готівка', 'картка', 'безготівковий');
+COMMENT ON TYPE vet.payment_method_t IS 'Спосіб оплати';
+
+-- ---------------------------------------------------------------------
+--  Домени (повторно використовувані обмеження)
+-- ---------------------------------------------------------------------
+CREATE DOMAIN vet.phone_t AS varchar(13)
+    CHECK (VALUE ~ '^\+380\d{9}$');
+COMMENT ON DOMAIN vet.phone_t IS 'Номер телефону у форматі +380XXXXXXXXX';
+
+CREATE DOMAIN vet.email_t AS varchar(100)
+    CHECK (VALUE ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$');
+COMMENT ON DOMAIN vet.email_t IS 'Адреса електронної пошти';
+
+CREATE DOMAIN vet.money_t AS numeric(10,2)
+    CHECK (VALUE >= 0);
+COMMENT ON DOMAIN vet.money_t IS 'Грошова сума в гривнях, невід''ємна';
+
+-- ---------------------------------------------------------------------
+--  Довідники
+-- ---------------------------------------------------------------------
+CREATE TABLE vet.species (
+    species_id   smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name         varchar(50) NOT NULL UNIQUE
+);
+COMMENT ON TABLE  vet.species IS 'Види тварин (собака, кіт, папуга...)';
+
+CREATE TABLE vet.breeds (
+    breed_id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    species_id   smallint NOT NULL REFERENCES vet.species ON DELETE RESTRICT,
+    name         varchar(80) NOT NULL,
+    CONSTRAINT uq_breed_per_species UNIQUE (species_id, name)
+);
+COMMENT ON TABLE vet.breeds IS 'Породи в межах виду';
+
+CREATE TABLE vet.specializations (
+    specialization_id smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name              varchar(80) NOT NULL UNIQUE
+);
+COMMENT ON TABLE vet.specializations IS 'Спеціалізації лікарів (терапевт, хірург...)';
+
+CREATE TABLE vet.rooms (
+    room_id      smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    room_number  varchar(10) NOT NULL UNIQUE,
+    name         varchar(80) NOT NULL
+);
+COMMENT ON TABLE vet.rooms IS 'Кабінети клініки';
+
+CREATE TABLE vet.services (
+    service_id   integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name         varchar(120) NOT NULL UNIQUE,
+    category     varchar(50)  NOT NULL,
+    price        vet.money_t  NOT NULL,
+    duration_min smallint     NOT NULL DEFAULT 30 CHECK (duration_min BETWEEN 5 AND 480),
+    is_active    boolean      NOT NULL DEFAULT true
+);
+COMMENT ON TABLE vet.services IS 'Прайс-лист послуг клініки';
+
+CREATE TABLE vet.medications (
+    medication_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name          varchar(120) NOT NULL,
+    form          varchar(40)  NOT NULL,          -- таблетки, ін'єкція, краплі...
+    unit          varchar(15)  NOT NULL,          -- шт, мл, г
+    price         vet.money_t  NOT NULL,
+    stock_qty     numeric(10,2) NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
+    min_stock_qty numeric(10,2) NOT NULL DEFAULT 0 CHECK (min_stock_qty >= 0),
+    is_vaccine    boolean      NOT NULL DEFAULT false,
+    revaccination_days smallint CHECK (revaccination_days > 0),
+    CONSTRAINT uq_medication UNIQUE (name, form),
+    CONSTRAINT ck_vaccine_period CHECK (is_vaccine OR revaccination_days IS NULL)
+);
+COMMENT ON TABLE vet.medications IS 'Препарати та вакцини (склад клініки)';
+COMMENT ON COLUMN vet.medications.min_stock_qty IS 'Мінімальний залишок, нижче якого препарат треба дозамовити';
+COMMENT ON COLUMN vet.medications.revaccination_days IS 'Інтервал ревакцинації, днів (лише для вакцин)';
+
+CREATE TABLE vet.stock_receipts (
+    receipt_id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    medication_id  integer NOT NULL REFERENCES vet.medications ON DELETE RESTRICT,
+    quantity       numeric(10,2) NOT NULL CHECK (quantity > 0),
+    unit_cost      vet.money_t   NOT NULL,
+    supplier       varchar(100)  NOT NULL,
+    invoice_number varchar(30)   NOT NULL,
+    received_on    date          NOT NULL DEFAULT current_date
+);
+COMMENT ON TABLE vet.stock_receipts IS 'Надходження препаратів на склад (прихідні накладні)';
+
+-- ---------------------------------------------------------------------
+--  Основні сутності
+-- ---------------------------------------------------------------------
+CREATE TABLE vet.owners (
+    owner_id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    last_name    varchar(50) NOT NULL,
+    first_name   varchar(50) NOT NULL,
+    middle_name  varchar(50),
+    phone        vet.phone_t NOT NULL UNIQUE,
+    email        vet.email_t UNIQUE,
+    address      varchar(200),
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    updated_at   timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE vet.owners IS 'Власники тварин (клієнти клініки)';
+
+CREATE TABLE vet.veterinarians (
+    vet_id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    last_name         varchar(50) NOT NULL,
+    first_name        varchar(50) NOT NULL,
+    middle_name       varchar(50),
+    specialization_id smallint NOT NULL REFERENCES vet.specializations ON DELETE RESTRICT,
+    phone             vet.phone_t NOT NULL UNIQUE,
+    email             vet.email_t UNIQUE,
+    license_number    varchar(20) NOT NULL UNIQUE,
+    hire_date         date NOT NULL DEFAULT current_date,
+    is_active         boolean NOT NULL DEFAULT true
+);
+COMMENT ON TABLE vet.veterinarians IS 'Лікарі ветеринарної медицини';
+
+CREATE TABLE vet.pets (
+    pet_id        integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    owner_id      integer  NOT NULL REFERENCES vet.owners ON DELETE RESTRICT,
+    species_id    smallint NOT NULL REFERENCES vet.species ON DELETE RESTRICT,
+    breed_id      integer  REFERENCES vet.breeds ON DELETE SET NULL,
+    name          varchar(50) NOT NULL,
+    sex           vet.sex_t NOT NULL DEFAULT 'невідомо',
+    birth_date    date CHECK (birth_date <= current_date),
+    color         varchar(50),
+    chip_number   char(15) UNIQUE CHECK (chip_number ~ '^\d{15}$'),
+    is_sterilized boolean NOT NULL DEFAULT false,
+    death_date    date,
+    notes         text,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    updated_at    timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_pet_dates CHECK (death_date IS NULL OR birth_date IS NULL OR death_date >= birth_date)
+);
+COMMENT ON TABLE  vet.pets IS 'Пацієнти клініки (тварини)';
+COMMENT ON COLUMN vet.pets.chip_number IS 'Номер мікрочипа ISO 11784 (15 цифр)';
+
+CREATE TABLE vet.appointments (
+    appointment_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    pet_id         integer  NOT NULL REFERENCES vet.pets ON DELETE RESTRICT,
+    vet_id         integer  NOT NULL REFERENCES vet.veterinarians ON DELETE RESTRICT,
+    room_id        smallint NOT NULL REFERENCES vet.rooms ON DELETE RESTRICT,
+    starts_at      timestamptz NOT NULL,
+    ends_at        timestamptz NOT NULL,
+    status         vet.appointment_status_t NOT NULL DEFAULT 'заплановано',
+    reason         varchar(300) NOT NULL,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    updated_at     timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_appt_time CHECK (ends_at > starts_at),
+    -- Один лікар не може мати два активні прийоми, що перетинаються в часі
+    CONSTRAINT ex_vet_overlap EXCLUDE USING gist (
+        vet_id WITH =, tstzrange(starts_at, ends_at) WITH &&
+    ) WHERE (status IN ('заплановано', 'триває', 'завершено')),
+    -- Один кабінет не може бути зайнятий двома прийомами одночасно
+    CONSTRAINT ex_room_overlap EXCLUDE USING gist (
+        room_id WITH =, tstzrange(starts_at, ends_at) WITH &&
+    ) WHERE (status IN ('заплановано', 'триває', 'завершено'))
+);
+COMMENT ON TABLE vet.appointments IS 'Записи на прийом (розклад)';
+
+CREATE TABLE vet.medical_records (
+    appointment_id integer PRIMARY KEY REFERENCES vet.appointments ON DELETE CASCADE,
+    weight_kg      numeric(6,2) CHECK (weight_kg > 0 AND weight_kg < 1500),
+    temperature_c  numeric(4,1) CHECK (temperature_c BETWEEN 30 AND 45),
+    anamnesis      text,
+    diagnosis      varchar(300) NOT NULL,
+    treatment      text,
+    recommendations text,
+    created_at     timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE vet.medical_records IS 'Медичний запис (результат прийому), 1:1 до прийому';
+
+CREATE TABLE vet.appointment_services (
+    appointment_id integer NOT NULL REFERENCES vet.appointments ON DELETE CASCADE,
+    service_id     integer NOT NULL REFERENCES vet.services ON DELETE RESTRICT,
+    quantity       smallint NOT NULL DEFAULT 1 CHECK (quantity > 0),
+    unit_price     vet.money_t NOT NULL,         -- ціна на момент надання
+    PRIMARY KEY (appointment_id, service_id)
+);
+COMMENT ON TABLE vet.appointment_services IS 'Послуги, надані під час прийому (зв''язок M:N)';
+
+CREATE TABLE vet.prescriptions (
+    prescription_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    appointment_id  integer NOT NULL REFERENCES vet.appointments ON DELETE CASCADE,
+    medication_id   integer NOT NULL REFERENCES vet.medications ON DELETE RESTRICT,
+    dosage          varchar(60)  NOT NULL,       -- «0,5 таб.», «2 мл»
+    frequency       varchar(60)  NOT NULL,       -- «2 рази на день»
+    duration_days   smallint     NOT NULL CHECK (duration_days > 0),
+    quantity        numeric(8,2) NOT NULL CHECK (quantity > 0),  -- видано зі складу
+    unit_price      vet.money_t  NOT NULL
+);
+COMMENT ON TABLE vet.prescriptions IS 'Призначення препаратів під час прийому';
+
+CREATE TABLE vet.vaccinations (
+    vaccination_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    pet_id         integer NOT NULL REFERENCES vet.pets ON DELETE RESTRICT,
+    medication_id  integer NOT NULL REFERENCES vet.medications ON DELETE RESTRICT,
+    vet_id         integer NOT NULL REFERENCES vet.veterinarians ON DELETE RESTRICT,
+    appointment_id integer REFERENCES vet.appointments ON DELETE SET NULL,
+    vaccinated_on  date NOT NULL DEFAULT current_date,
+    batch_number   varchar(30) NOT NULL,
+    next_due_on    date,
+    CONSTRAINT ck_vacc_due CHECK (next_due_on IS NULL OR next_due_on > vaccinated_on)
+);
+COMMENT ON TABLE vet.vaccinations IS 'Журнал вакцинацій';
+
+CREATE TABLE vet.payments (
+    payment_id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    appointment_id integer NOT NULL REFERENCES vet.appointments ON DELETE RESTRICT,
+    amount         vet.money_t NOT NULL CHECK (amount > 0),
+    method         vet.payment_method_t NOT NULL,
+    paid_at        timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE vet.payments IS 'Оплати за прийоми';
+
+-- ---------------------------------------------------------------------
+--  Журнал аудиту (заповнюється тригерами)
+-- ---------------------------------------------------------------------
+CREATE TABLE vet.audit_log (
+    audit_id    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    table_name  text        NOT NULL,
+    operation   char(1)     NOT NULL CHECK (operation IN ('I','U','D')),
+    row_pk      text        NOT NULL,
+    old_data    jsonb,
+    new_data    jsonb,
+    changed_by  text        NOT NULL DEFAULT current_user,
+    changed_at  timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE vet.audit_log IS 'Журнал змін критичних таблиць';
+
+-- ---------------------------------------------------------------------
+--  Індекси для типових запитів
+-- ---------------------------------------------------------------------
+CREATE INDEX ix_pets_owner          ON vet.pets (owner_id);
+CREATE INDEX ix_pets_name_lower     ON vet.pets (lower(name));
+CREATE INDEX ix_owners_last_name    ON vet.owners (lower(last_name), lower(first_name));
+CREATE INDEX ix_appt_pet            ON vet.appointments (pet_id, starts_at DESC);
+CREATE INDEX ix_appt_starts         ON vet.appointments (starts_at);
+CREATE INDEX ix_appt_status_active  ON vet.appointments (starts_at)
+                                    WHERE status = 'заплановано';
+CREATE INDEX ix_presc_appt          ON vet.prescriptions (appointment_id);
+CREATE INDEX ix_vacc_pet            ON vet.vaccinations (pet_id, vaccinated_on DESC);
+CREATE INDEX ix_vacc_due            ON vet.vaccinations (next_due_on);
+CREATE INDEX ix_payments_appt       ON vet.payments (appointment_id);
+CREATE INDEX ix_audit_table_time    ON vet.audit_log (table_name, changed_at DESC);
+CREATE INDEX ix_mr_diagnosis_fts    ON vet.medical_records
+       USING gin (to_tsvector('simple', diagnosis || ' ' || coalesce(anamnesis,'')));

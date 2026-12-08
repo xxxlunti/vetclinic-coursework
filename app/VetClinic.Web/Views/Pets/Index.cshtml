@@ -1,0 +1,27 @@
+@model IEnumerable<PetCard>
+@{ ViewData["Title"] = "Пацієнти"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="page-title mb-0">Пацієнти</h2>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Новий пацієнт</a>
+</div>
+<form class="card p-3 mb-3" method="get">
+    <div class="input-group">
+        <input name="q" value="@ViewBag.Q" class="form-control" placeholder="Кличка, власник, телефон або номер мікрочипа" />
+        <button class="btn btn-primary"><i class="bi bi-search"></i> Знайти</button>
+    </div>
+</form>
+<div class="card p-3">
+<table class="table table-hover table-sm align-middle mb-0">
+    <thead><tr><th>Кличка</th><th>Вид</th><th>Порода</th><th>Стать</th><th>Вік</th><th>Власник</th><th>Телефон</th><th>Останній діагноз</th></tr></thead>
+    <tbody>
+    @foreach (var p in Model)
+    {
+        <tr class="@(p.IsDeceased ? "text-muted" : "")">
+            <td><a asp-action="Details" asp-route-id="@p.PetId" class="fw-semibold">@p.PetName</a> @(p.IsDeceased ? "✝" : "")</td>
+            <td>@p.Species</td><td>@p.Breed</td><td>@p.Sex</td><td>@p.Age</td>
+            <td><a asp-controller="Owners" asp-action="Details" asp-route-id="@p.OwnerId">@p.OwnerName</a></td><td>@p.OwnerPhone</td>
+            <td class="small">@p.LastDiagnosis</td></tr>
+    }
+    </tbody>
+</table>
+</div>

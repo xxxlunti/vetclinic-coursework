@@ -1,0 +1,72 @@
+$ pg_dump --version
+pg_dump (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+
+### 1. Чотири формати pg_dump
+$ pg_dump -d vetclinic -Fp -f vetclinic_20261202_1918.sql
+   час виконання: 0.12 с
+$ pg_dump -d vetclinic -Fc -Z 6 -f vetclinic_20261202_1918.dump
+   час виконання: 0.14 с
+$ pg_dump -d vetclinic -Fd -j 4 -f vetclinic_20261202_1918_dir
+   час виконання: 0.18 с
+$ pg_dump -d vetclinic -Ft -f vetclinic_20261202_1918.tar
+   час виконання: 0.16 с
+$ pg_dumpall --globals-only -f globals_20261202_1918.sql
+
+$ du -sh *
+4.0K	globals_20261202_1918.sql
+268K	vetclinic_20261202_1918.dump
+1.6M	vetclinic_20261202_1918.sql
+1.8M	vetclinic_20261202_1918.tar
+320K	vetclinic_20261202_1918_dir
+
+### 2. Зміст архіву (pg_restore -l), перші рядки
+$ pg_restore -l vetclinic_20261202_1918.dump | head -25
+;
+; Archive created at 2026-12-02 19:18:50 EET
+;     dbname: vetclinic
+;     TOC Entries: 289
+;     Compression: gzip
+;     Dump Version: 1.15-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+;     Dumped by pg_dump version: 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+;
+;
+; Selected TOC Entries:
+;
+7; 2615 23979 SCHEMA - vet postgres
+4013; 0 0 COMMENT - SCHEMA vet postgres
+4014; 0 0 ACL - SCHEMA vet postgres
+2; 3079 23329 EXTENSION - btree_gist 
+4015; 0 0 COMMENT - EXTENSION btree_gist 
+1111; 1247 23988 TYPE vet appointment_status_t postgres
+4016; 0 0 COMMENT vet TYPE appointment_status_t postgres
+1121; 1247 24011 DOMAIN vet email_t postgres
+4017; 0 0 COMMENT vet DOMAIN email_t postgres
+1125; 1247 24014 DOMAIN vet money_t postgres
+
+### 3. Повне відновлення у нову БД
+$ createdb -T template0 vetclinic_restored
+$ pg_restore -d vetclinic_restored -j 4 --exit-on-error vetclinic_20261202_1918.dump
+   час виконання: 0.36 с
+
+### 4. Перевірка: порівняння кількості рядків у вихідній і відновленій БД
+   owners          вихідна=150          відновлена=150          OK
+   pets            вихідна=205          відновлена=205          OK
+   appointments    вихідна=2789         відновлена=2789         OK
+   payments        вихідна=2270         відновлена=2270         OK
+   sum(payments)   вихідна=2598835.00   відновлена=2598835.00   OK
+
+### 5. Вибіркове відновлення однієї таблиці після помилкового видалення
+$ psql -d vetclinic_restored -c 'TRUNCATE vet.payments'   -- імітація помилки оператора
+payments після TRUNCATE: 0
+$ pg_restore -d vetclinic_restored --data-only -t payments --disable-triggers vetclinic_20261202_1918.dump
+payments після відновлення: 2270
+
+### 6. Відновлення з plain SQL через psql
+NOTICE:  database "vetclinic_sql" does not exist, skipping
+$ psql -d vetclinic_sql -v ON_ERROR_STOP=1 -q -o /dev/null -f vetclinic_20261202_1918.sql
+   час виконання: 0.60 с
+appointments: 2789

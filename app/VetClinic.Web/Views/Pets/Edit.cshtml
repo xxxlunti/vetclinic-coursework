@@ -1,0 +1,25 @@
+@model PetForm
+@{ ViewData["Title"] = Model.PetId == null ? "Новий пацієнт" : "Редагування пацієнта"; }
+<h2 class="page-title mb-3">@ViewData["Title"]</h2>
+<form asp-action="Save" method="post" class="card p-4" style="max-width:820px">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <input type="hidden" asp-for="PetId" />
+    <div class="row g-3">
+        <div class="col-md-12"><label asp-for="OwnerId" class="form-label"></label>
+            <select asp-for="OwnerId" asp-items="ViewBag.Owners" class="form-select"><option value="">— оберіть —</option></select></div>
+        <div class="col-md-4"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="SpeciesId" class="form-label"></label>
+            <select asp-for="SpeciesId" asp-items="ViewBag.Species" class="form-select"><option value="">— оберіть —</option></select></div>
+        <div class="col-md-4"><label asp-for="BreedId" class="form-label"></label>
+            <select asp-for="BreedId" asp-items="ViewBag.Breeds" class="form-select"><option value="">— не вказано —</option></select></div>
+        <div class="col-md-4"><label asp-for="Sex" class="form-label"></label>
+            <select asp-for="Sex" class="form-select"><option>самець</option><option>самка</option><option>невідомо</option></select></div>
+        <div class="col-md-4"><label asp-for="BirthDate" class="form-label"></label><input asp-for="BirthDate" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Color" class="form-label"></label><input asp-for="Color" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="ChipNumber" class="form-label"></label><input asp-for="ChipNumber" class="form-control" /><span asp-validation-for="ChipNumber" class="text-danger small"></span></div>
+        <div class="col-md-6 d-flex align-items-end"><div class="form-check"><input asp-for="IsSterilized" class="form-check-input" /><label asp-for="IsSterilized" class="form-check-label"></label></div></div>
+    </div>
+    <div class="mt-4"><button class="btn btn-primary"><i class="bi bi-save"></i> Зберегти</button>
+        <a class="btn btn-link" asp-action="Index">Скасувати</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

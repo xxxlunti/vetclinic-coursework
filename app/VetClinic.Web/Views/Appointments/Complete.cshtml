@@ -1,0 +1,25 @@
+@model CompleteForm
+@{ ViewData["Title"] = "Завершення прийому"; var services = (IEnumerable<LookupItem>)ViewBag.Services; }
+<h2 class="page-title mb-1">Прийом № @Model.AppointmentId</h2>
+<p class="text-muted">@Model.Patient · @Model.Reason</p>
+<form asp-action="Complete" method="post" class="card p-4" style="max-width:1000px">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input type="hidden" asp-for="AppointmentId" /><input type="hidden" asp-for="Patient" /><input type="hidden" asp-for="Reason" />
+    <div class="row g-3">
+        <div class="col-md-3"><label asp-for="WeightKg" class="form-label"></label><input asp-for="WeightKg" class="form-control" /></div>
+        <div class="col-md-3"><label asp-for="TemperatureC" class="form-label"></label><input asp-for="TemperatureC" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Diagnosis" class="form-label"></label><input asp-for="Diagnosis" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Anamnesis" class="form-label"></label><textarea asp-for="Anamnesis" class="form-control" rows="3"></textarea></div>
+        <div class="col-md-4"><label asp-for="Treatment" class="form-label"></label><textarea asp-for="Treatment" class="form-control" rows="3"></textarea></div>
+        <div class="col-md-4"><label asp-for="Recommendations" class="form-label"></label><textarea asp-for="Recommendations" class="form-control" rows="3"></textarea></div>
+        <div class="col-12"><label class="form-label">Надані послуги</label>
+            <div class="row">
+            @foreach (var s in services)
+            {
+                <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="ServiceIds" value="@s.Id" id="sv@(s.Id)" @(Model.ServiceIds.Contains(s.Id) ? "checked" : "") />
+                    <label class="form-check-label small" for="sv@(s.Id)">@s.Name</label></div></div>
+            }
+            </div></div>
+    </div>
+    <button class="btn btn-success mt-4"><i class="bi bi-check2-circle"></i> Завершити прийом (vet.sp_complete_appointment)</button>
+</form>

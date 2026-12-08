@@ -1,0 +1,49 @@
+@model PetCard
+@{
+    ViewData["Title"] = Model.PetName;
+    var history = (IEnumerable<HistoryRow>)ViewBag.History;
+    var vacc = (IEnumerable<VaccinationRow>)ViewBag.Vaccinations;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="page-title mb-0"><i class="bi bi-heart"></i> @Model.PetName @(Model.IsDeceased ? "✝" : "")</h2>
+    <div><a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.PetId"><i class="bi bi-pencil"></i> Редагувати</a>
+        @if (!Model.IsDeceased) { <a class="btn btn-primary" asp-controller="Appointments" asp-action="Book" asp-route-petId="@Model.PetId"><i class="bi bi-calendar-plus"></i> Записати на прийом</a> }</div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4"><div class="card p-3">
+        <h5>Картка пацієнта</h5>
+        <dl class="row mb-0 small">
+            <dt class="col-5">Вид</dt><dd class="col-7">@Model.Species</dd>
+            <dt class="col-5">Порода</dt><dd class="col-7">@(Model.Breed ?? "—")</dd>
+            <dt class="col-5">Стать</dt><dd class="col-7">@Model.Sex @(Model.IsSterilized ? "(стерил.)" : "")</dd>
+            <dt class="col-5">Вік</dt><dd class="col-7">@Model.Age</dd>
+            <dt class="col-5">Окрас</dt><dd class="col-7">@(Model.Color ?? "—")</dd>
+            <dt class="col-5">Мікрочип</dt><dd class="col-7">@(Model.ChipNumber ?? "—")</dd>
+            <dt class="col-5">Власник</dt><dd class="col-7"><a asp-controller="Owners" asp-action="Details" asp-route-id="@Model.OwnerId">@Model.OwnerName</a><br/>@Model.OwnerPhone</dd>
+            <dt class="col-5">Візитів</dt><dd class="col-7">@Model.VisitsTotal</dd>
+        </dl>
+    </div>
+    <div class="card p-3 mt-3">
+        <h5>Вакцинації</h5>
+        <table class="table table-sm small mb-0"><thead><tr><th>Дата</th><th>Вакцина</th><th>Ревакц.</th></tr></thead><tbody>
+        @foreach (var v in vacc)
+        {
+            <tr><td>@v.VaccinatedOn.ToString("dd.MM.yy")</td><td>@v.Vaccine<br/><span class="text-muted">серія @v.BatchNumber</span></td>
+                <td class="@(v.NextDueOn < DateTime.Today ? "text-danger fw-bold" : "")">@v.NextDueOn?.ToString("dd.MM.yy")</td></tr>
+        }
+        @if (!vacc.Any()) { <tr><td colspan="3" class="text-muted">Вакцинацій немає</td></tr> }
+        </tbody></table>
+    </div></div>
+    <div class="col-lg-8"><div class="card p-3">
+        <h5>Історія хвороби</h5>
+        <table class="table table-sm align-middle small mb-0"><thead><tr><th>Дата</th><th>Лікар</th><th>Скарга / діагноз</th><th>Вага</th><th>Сума</th></tr></thead><tbody>
+        @foreach (var h in history)
+        {
+            <tr><td class="text-nowrap">@h.VisitDate.ToString("dd.MM.yyyy HH:mm")</td><td class="text-nowrap">@h.Doctor</td>
+                <td><span class="text-muted">@h.Reason</span><br/><b>@h.Diagnosis</b><br/>@h.Treatment</td>
+                <td>@h.WeightKg</td>
+                <td class="text-nowrap">@Ui.Money(h.Total) @if (h.Paid < h.Total) { <span class="badge bg-danger">борг</span> }</td></tr>
+        }
+        </tbody></table>
+    </div></div>
+</div>

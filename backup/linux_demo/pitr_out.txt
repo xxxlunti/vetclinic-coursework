@@ -1,0 +1,53 @@
+### 1. Перевірка налаштувань архівації WAL
+      name       |                             setting                              
+-----------------+------------------------------------------------------------------
+ archive_command | test ! -f /tmp/pg/wal_archive/%f && cp %p /tmp/pg/wal_archive/%f
+ archive_mode    | on
+ archive_timeout | 60
+ wal_level       | replica
+(4 rows)
+
+### 2. Базова резервна копія (pg_basebackup)
+$ pg_basebackup -U backup_user -D /tmp/demo/basebackup -Ft -z -Xstream -P -l "base_$(date +%F)"
+37484/37484 kB (100%), 1/1 tablespace
+   195K	backup_manifest
+   5.0M	base.tar.gz
+   17K	pg_wal.tar.gz
+
+### 3. Звичайна робота клініки після бекапу
+додано власника id=153
+INSERT 0 1
+платежів: 2270, сума: 2598835.00
+точка відновлення before_maintenance, LSN: 0/B0045F0
+Момент часу, до якого будемо відновлювати: 2026-12-02 19:19:13.829685 +02
+
+### 4. АВАРІЯ: помилковий DELETE без WHERE та видалення таблиці
+$ DELETE FROM vet.payments;  DROP TABLE vet.stock_receipts;
+DELETE 2270
+DROP TABLE
+платежів після аварії: 0
+Файлів WAL в архіві: 12
+
+### 5. Відновлення: розпаковуємо базову копію в новий каталог
+postgresql.auto.conf (додані параметри):
+   port = 5434
+   archive_mode = off
+   restore_command = 'cp /tmp/pg/wal_archive/%f %p'
+   recovery_target_time = '2026-12-02 19:19:13.829685 +02'
+   recovery_target_action = 'promote'
+створено файл recovery.signal
+
+### 6. Запуск відновленого екземпляра (порт 5434)
+   LOG:  starting point-in-time recovery to 2026-12-02 19:19:13.829685+02
+   LOG:  restored log file "00000001000000000000000A" from archive
+   LOG:  restored log file "00000001000000000000000B" from archive
+   LOG:  database system is ready to accept read-only connections
+   LOG:  recovery stopping before commit of transaction 2402, time 2026-12-02 19:19:15.939121+02
+   LOG:  archive recovery complete
+   LOG:  database system is ready to accept connections
+
+### 7. Перевірка результату
+платежів: 2270, сума: 2598835.00
+таблиця stock_receipts: 6 рядків
+клієнт, доданий після бекапу: Новий Клієнт
+pg_is_in_recovery = false

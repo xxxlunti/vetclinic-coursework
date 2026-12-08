@@ -1,0 +1,43 @@
+@model ArchiverStatus
+@{ ViewData["Title"] = "Резервні копії"; var dumps = (IEnumerable<BackupFile>)ViewBag.Dumps; }
+<h2 class="page-title mb-3">Резервне копіювання та відновлення</h2>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card p-3 h-100">
+        <h5><i class="bi bi-activity"></i> Стан неперервної архівації WAL</h5>
+        <dl class="row small mb-0">
+            <dt class="col-6">wal_level</dt><dd class="col-6">@Model.WalLevel</dd>
+            <dt class="col-6">archive_mode</dt><dd class="col-6"><span class="badge @(Model.ArchiveMode == "on" ? "bg-success" : "bg-danger")">@Model.ArchiveMode</span></dd>
+            <dt class="col-6">Поточна позиція WAL (LSN)</dt><dd class="col-6">@Model.CurrentLsn</dd>
+            <dt class="col-6">Заархівовано сегментів</dt><dd class="col-6">@Model.ArchivedCount</dd>
+            <dt class="col-6">Останній сегмент</dt><dd class="col-6">@(Model.LastArchivedWal ?? "—")<br/>@Model.LastArchivedTime?.ToString("dd.MM.yyyy HH:mm:ss")</dd>
+            <dt class="col-6">Помилок архівації</dt><dd class="col-6 @(Model.FailedCount > 0 ? "text-danger fw-bold" : "")">@Model.FailedCount @Model.LastFailedWal</dd>
+            <dt class="col-6">Розмір бази даних</dt><dd class="col-6">@Model.DatabaseSize</dd>
+        </dl>
+        @if (Model.ArchiveMode != "on")
+        {
+            <div class="alert alert-warning small mt-2 mb-0">Архівацію WAL вимкнено — відновлення на момент часу (PITR) неможливе. Див. backup/windows/postgresql_pitr.conf.</div>
+        }
+    </div></div>
+    <div class="col-lg-6"><div class="card p-3 h-100">
+        <h5><i class="bi bi-bookmark-star"></i> Точка відновлення</h5>
+        <p class="small text-muted">Створіть іменовану точку перед ризиковою операцією (масове оновлення цін, імпорт). Після аварії кластер можна відновити саме до неї: <code>recovery_target_name</code>.</p>
+        <form asp-action="RestorePoint" method="post" class="input-group mb-4">
+            <input name="name" class="form-control" placeholder="before_price_update" />
+            <button class="btn btn-primary">pg_create_restore_point</button>
+        </form>
+        <h5><i class="bi bi-database-down"></i> Логічна копія (pg_dump)</h5>
+        <form asp-action="Dump" method="post"><button class="btn btn-success"><i class="bi bi-download"></i> Створити дамп зараз</button></form>
+        <div class="small text-muted mt-2">Каталог: @ViewBag.DumpDir</div>
+    </div></div>
+</div>
+<div class="card p-3 mt-3">
+    <h5>Наявні дампи</h5>
+    <table class="table table-sm mb-0"><thead><tr><th>Файл</th><th>Створено</th><th class="text-end">Розмір</th></tr></thead><tbody>
+    @foreach (var f in dumps)
+    {
+        <tr><td>@f.Name</td><td>@f.Created.ToString("dd.MM.yyyy HH:mm:ss")</td><td class="text-end">@((f.SizeBytes / 1024.0).ToString("F0")) КБ</td></tr>
+    }
+    @if (!dumps.Any()) { <tr><td colspan="3" class="text-muted">Дампів ще немає</td></tr> }
+    </tbody></table>
+    <div class="small text-muted mt-2">Відновлення: <code>pg_restore -d vetclinic_restored -j 4 файл.dump</code> або скрипт <code>restore_logical.ps1</code>.</div>
+</div>

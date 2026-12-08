@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — ВетКлініка</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@{
+    string Active(string c) => (string?)ViewContext.RouteData.Values["controller"] == c ? "active" : "";
+}
+<div class="d-flex">
+    <nav class="sidebar d-flex flex-column p-3">
+        <a class="brand mb-4" asp-controller="Home" asp-action="Index">
+            <i class="bi bi-heart-pulse-fill"></i> ВетКлініка
+        </a>
+        <ul class="nav nav-pills flex-column gap-1">
+            <li><a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i> Головна</a></li>
+            <li><a class="nav-link @Active("Appointments")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar-week"></i> Розклад</a></li>
+            <li><a class="nav-link @Active("Pets")" asp-controller="Pets" asp-action="Index"><i class="bi bi-heart"></i> Пацієнти</a></li>
+            <li><a class="nav-link @Active("Owners")" asp-controller="Owners" asp-action="Index"><i class="bi bi-people"></i> Власники</a></li>
+            <li><a class="nav-link @Active("Finance")" asp-controller="Finance" asp-action="Index"><i class="bi bi-cash-coin"></i> Боржники</a></li>
+            <li><a class="nav-link @Active("Reports")" asp-controller="Reports" asp-action="Index"><i class="bi bi-bar-chart-line"></i> Звіти</a></li>
+            <li><a class="nav-link @Active("Backup")" asp-controller="Backup" asp-action="Index"><i class="bi bi-shield-check"></i> Резервні копії</a></li>
+        </ul>
+        <div class="mt-auto small text-white-50">PostgreSQL · ASP.NET Core 8<br/>Курсова робота, 4КІ1</div>
+    </nav>
+    <main class="flex-grow-1 p-4">
+        @if (TempData["Success"] is string ok)
+        {
+            <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle"></i> @ok
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-triangle"></i> @err
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        }
+        @RenderBody()
+    </main>
+</div>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

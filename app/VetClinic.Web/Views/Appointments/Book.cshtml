@@ -1,0 +1,37 @@
+@model BookingForm
+@{ ViewData["Title"] = "Запис на прийом"; var slots = (IEnumerable<Slot>)ViewBag.Slots; }
+<h2 class="page-title mb-3">Запис на прийом</h2>
+<div class="card p-4" style="max-width:900px">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <form method="get" asp-action="Book" class="row g-3 mb-3">
+        <div class="col-md-12"><label class="form-label">Пацієнт</label>
+            <select name="PetId" asp-items="ViewBag.Pets" class="form-select"><option value="">— оберіть —</option></select></div>
+        <div class="col-md-6"><label class="form-label">Лікар</label>
+            <select name="VetId" asp-items="ViewBag.Vets" class="form-select"><option value="">— оберіть —</option></select></div>
+        <div class="col-md-3"><label class="form-label">Дата</label>
+            <input type="date" name="Day" value="@Model.Day.ToString("yyyy-MM-dd")" class="form-control" /></div>
+        <div class="col-md-3 d-flex align-items-end"><button class="btn btn-outline-primary w-100"><i class="bi bi-clock"></i> Вільний час</button></div>
+    </form>
+    @if (Model.VetId > 0)
+    {
+        <form method="post" asp-action="Book">
+            <input type="hidden" asp-for="PetId" /><input type="hidden" asp-for="VetId" /><input type="hidden" name="Day" value="@Model.Day.ToString("yyyy-MM-dd")" />
+            <label class="form-label">Вільні слоти (функція <code>vet.fn_vet_free_slots</code>)</label>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                @foreach (var s in slots)
+                {
+                    var id = "s" + s.Label.Replace(":", "");
+                    <span class="slot-btn"><input type="radio" name="SlotStart" id="@id" value="@s.SlotStart.ToString("o")" /><label for="@id" class="btn btn-sm btn-outline-secondary">@s.Label</label></span>
+                }
+                @if (!slots.Any()) { <span class="text-muted">Немає вільного часу на цю дату</span> }
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6"><label asp-for="RoomId" class="form-label"></label><select asp-for="RoomId" asp-items="ViewBag.Rooms" class="form-select"></select></div>
+                <div class="col-md-6"><label asp-for="Duration" class="form-label"></label>
+                    <select asp-for="Duration" class="form-select"><option>30</option><option>60</option><option>90</option><option>120</option></select></div>
+                <div class="col-12"><label asp-for="Reason" class="form-label"></label><input asp-for="Reason" class="form-control" placeholder="Напр.: планова вакцинація" /></div>
+            </div>
+            <button class="btn btn-primary mt-3"><i class="bi bi-check-lg"></i> Записати (процедура vet.sp_book_appointment)</button>
+        </form>
+    }
+</div>

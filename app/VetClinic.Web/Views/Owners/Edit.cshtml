@@ -1,0 +1,18 @@
+@model OwnerForm
+@{ ViewData["Title"] = Model.OwnerId == null ? "Новий власник" : "Редагування власника"; }
+<h2 class="page-title mb-3">@ViewData["Title"]</h2>
+<form asp-action="Save" method="post" class="card p-4" style="max-width:720px">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <input type="hidden" asp-for="OwnerId" />
+    <div class="row g-3">
+        <div class="col-md-4"><label asp-for="LastName" class="form-label"></label><input asp-for="LastName" class="form-control" /><span asp-validation-for="LastName" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="FirstName" class="form-label"></label><input asp-for="FirstName" class="form-control" /><span asp-validation-for="FirstName" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="MiddleName" class="form-label"></label><input asp-for="MiddleName" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /><span asp-validation-for="Phone" class="text-danger small"></span></div>
+        <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+        <div class="col-12"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /></div>
+    </div>
+    <div class="mt-4"><button class="btn btn-primary"><i class="bi bi-save"></i> Зберегти</button>
+        <a class="btn btn-link" asp-action="Index">Скасувати</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,16 @@
+@model IEnumerable<Debtor>
+@{ ViewData["Title"] = "Боржники"; }
+<h2 class="page-title mb-3">Клієнти з неоплаченими прийомами</h2>
+<div class="card p-3">
+<table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Клієнт</th><th>Телефон</th><th>Неоплачених візитів</th><th>Найстаріший</th><th class="text-end">Сума боргу</th></tr></thead>
+    <tbody>
+    @foreach (var d in Model)
+    {
+        <tr><td><a asp-controller="Owners" asp-action="Details" asp-route-id="@d.OwnerId">@d.OwnerName</a></td><td>@d.Phone</td>
+            <td>@d.UnpaidVisits</td><td>@d.OldestUnpaid.ToString("dd.MM.yyyy")</td><td class="text-end fw-bold text-danger">@Ui.Money(d.TotalDebt)</td></tr>
+    }
+    </tbody>
+    <tfoot><tr><th colspan="4">Разом</th><th class="text-end">@Ui.Money(Model.Sum(x => x.TotalDebt))</th></tr></tfoot>
+</table>
+</div>

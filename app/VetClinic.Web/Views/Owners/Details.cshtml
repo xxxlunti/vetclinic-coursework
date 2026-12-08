@@ -1,0 +1,45 @@
+@model OwnerForm
+@{
+    ViewData["Title"] = Model.LastName + " " + Model.FirstName;
+    var pets = (IEnumerable<PetCard>)ViewBag.Pets;
+    var unpaid = (IEnumerable<UnpaidAppointment>)ViewBag.Unpaid;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="page-title mb-0">@Model.LastName @Model.FirstName @Model.MiddleName</h2>
+    <div><a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.OwnerId"><i class="bi bi-pencil"></i> Редагувати</a>
+         <a class="btn btn-primary" asp-controller="Pets" asp-action="Create" asp-route-ownerId="@Model.OwnerId"><i class="bi bi-plus-lg"></i> Додати тварину</a></div>
+</div>
+<div class="row g-3">
+    <div class="col-md-4"><div class="card p-3">
+        <div><i class="bi bi-telephone"></i> @Model.Phone</div>
+        <div><i class="bi bi-envelope"></i> @(Model.Email ?? "—")</div>
+        <div><i class="bi bi-geo-alt"></i> @(Model.Address ?? "—")</div>
+    </div></div>
+    <div class="col-md-8"><div class="card p-3">
+        <h5>Тварини</h5>
+        <table class="table table-sm mb-0"><thead><tr><th>Кличка</th><th>Вид / порода</th><th>Вік</th><th>Візитів</th><th>Останній візит</th></tr></thead><tbody>
+        @foreach (var p in pets)
+        {
+            <tr class="@(p.IsDeceased ? "text-muted" : "")"><td><a asp-controller="Pets" asp-action="Details" asp-route-id="@p.PetId">@p.PetName</a> @(p.IsDeceased ? "✝" : "")</td>
+                <td>@p.Species @(p.Breed != null ? "/ " + p.Breed : "")</td><td>@p.Age</td><td>@p.VisitsTotal</td><td>@p.LastVisitAt?.ToLocalTime().ToString("dd.MM.yyyy")</td></tr>
+        }
+        </tbody></table>
+    </div></div>
+</div>
+@if (unpaid.Any())
+{
+    <div class="card p-3 mt-3 border-start border-danger border-4">
+        <h5 class="text-danger">Неоплачені прийоми</h5>
+        <table class="table table-sm align-middle mb-0"><thead><tr><th>№</th><th>Дата</th><th>Пацієнт</th><th>Нараховано</th><th>Сплачено</th><th>Борг</th><th>Оплата</th></tr></thead><tbody>
+        @foreach (var u in unpaid)
+        {
+            <tr><td>@u.AppointmentId</td><td>@u.VisitDate.ToString("dd.MM.yyyy")</td><td>@u.PetName</td><td>@Ui.Money(u.Charged)</td><td>@Ui.Money(u.Paid)</td><td class="fw-bold text-danger">@Ui.Money(u.Debt)</td>
+                <td><form asp-controller="Finance" asp-action="Pay" method="post" class="d-flex gap-1">
+                    <input type="hidden" name="AppointmentId" value="@u.AppointmentId" /><input type="hidden" name="ownerId" value="@Model.OwnerId" />
+                    <input name="Amount" value="@u.Debt.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" style="width:110px" />
+                    <select name="Method" class="form-select form-select-sm" style="width:140px"><option>картка</option><option>готівка</option><option>безготівковий</option></select>
+                    <button class="btn btn-sm btn-success">Сплатити</button></form></td></tr>
+        }
+        </tbody></table>
+    </div>
+}
