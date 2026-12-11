@@ -1,19 +1,63 @@
 @model Dashboard
 @{ ViewData["Title"] = "Головна"; }
-<h2 class="page-title mb-4">Панель клініки · @DateTime.Today.ToString("dd.MM.yyyy")</h2>
-<div class="row g-3 mb-4">
-    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value">@Model.TodayAppointments</div><div class="label">Прийомів сьогодні</div></div><i class="bi bi-calendar-check"></i></div></div>
-    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value">@Model.Patients</div><div class="label">Пацієнтів</div></div><i class="bi bi-heart"></i></div></div>
-    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value">@Model.Owners</div><div class="label">Клієнтів</div></div><i class="bi bi-people"></i></div></div>
-    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value">@Ui.Money(Model.MonthRevenue)</div><div class="label">Надходження за місяць</div></div><i class="bi bi-graph-up-arrow"></i></div></div>
-    <div class="col-md"><div class="card stat p-3 d-flex flex-row justify-content-between"><div><div class="value text-danger">@Ui.Money(Model.TotalDebt)</div><div class="label">Борги клієнтів</div></div><i class="bi bi-exclamation-diamond"></i></div></div>
+<section class="hero">
+    <div>
+        <div class="eyebrow">Сьогодні @DateTime.Today.ToString("dd.MM.yyyy")</div>
+        <h1>Піклуємося про <span>кожну лапку</span></h1>
+        <p>Розклад, картки пацієнтів, оплати та нагадування про щеплення в одному місці.</p>
+        @if (!User.IsInRole(AppRoles.Doctor))
+        {
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <a class="btn btn-primary" asp-controller="Appointments" asp-action="Book"><i class="bi bi-calendar-plus"></i> Записати на прийом</a>
+            <a class="btn btn-outline-primary" asp-controller="Pets" asp-action="Create"><i class="bi bi-plus-lg"></i> Новий пацієнт</a>
+        </div>
+        }
+    </div>
+    <svg viewBox="0 0 520 300" role="img" aria-label="Собака, кіт і кролик">
+        <ellipse cx="270" cy="292" rx="240" ry="26" fill="#e9a876" opacity=".45"/>
+        <g class="pet pet-dog" data-say="Гав! Радий тебе бачити!|Почухай за вушком!|А смаколик є?"><!-- собака -->
+            <path d="M240 300c-8-70 10-120 62-120s74 50 66 120z" fill="#fffaf3"/>
+            <path d="M232 78c-30 2-42 48-28 84 16 8 34-12 38-40zM372 78c30 2 42 48 28 84-16 8-34-12-38-40z" fill="#c9824c"/>
+            <path d="M302 52c-50 0-74 36-70 80 4 44 34 66 70 66s66-22 70-66c4-44-20-80-70-80z" fill="#fffaf3"/>
+            <path d="M338 60c26 12 36 40 32 70-24 8-44-6-46-30-2-18 4-32 14-40z" fill="#e9a876"/>
+            <g class="pupil"><circle cx="274" cy="116" r="9" fill="#2f2545"/><circle cx="277" cy="113" r="3" fill="#fff"/></g><g class="pupil"><circle cx="338" cy="116" r="9" fill="#2f2545"/><circle cx="341" cy="113" r="3" fill="#fff"/></g>
+            <ellipse cx="306" cy="146" rx="15" ry="11" fill="#2f2545"/>
+            <path d="M306 157v8m-22 2c6 10 18 10 22-2 4 12 16 12 22 2" fill="none" stroke="#2f2545" stroke-width="4" stroke-linecap="round"/>
+            <path d="M297 172c0 22 18 22 18 0z" fill="#f08a8a"/>
+            <path d="M258 196c4 40 24 48 46 48s42-8 46-48" fill="none" stroke="#3d1d9e" stroke-width="7" stroke-linecap="round"/><path d="M304 244v20" stroke="#3d1d9e" stroke-width="7"/><circle cx="304" cy="270" r="13" fill="#99befc" stroke="#3d1d9e" stroke-width="6"/>
+        </g>
+        <g class="pet pet-cat" data-say="Мур-мур…|Я не товстий, я пухнастий.|Щеплення? Мене тут немає."><!-- кіт -->
+            <path class="tail" d="M88 280c-40-6-52-46-32-70" fill="none" stroke="#6d6488" stroke-width="16" stroke-linecap="round"/>
+            <path d="M96 300c-6-56 12-92 50-92s56 36 50 92z" fill="#7d7499"/>
+            <path d="M92 172l4-52 34 26zM200 172l-4-52-34 26z" fill="#7d7499"/><path d="M101 150l3-18 14 12zM191 150l-3-18-14 12z" fill="#f3b8b0"/>
+            <ellipse cx="146" cy="180" rx="58" ry="48" fill="#7d7499"/>
+            <path d="M146 134v18M130 136l4 14M162 136l-4 14" stroke="#564d70" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="124" cy="176" rx="10" ry="12" fill="#ffe08a"/><ellipse cx="168" cy="176" rx="10" ry="12" fill="#ffe08a"/><ellipse class="pupil" cx="124" cy="176" rx="4" ry="10" fill="#2f2545"/><ellipse class="pupil" cx="168" cy="176" rx="4" ry="10" fill="#2f2545"/>
+            <path d="M139 194h14l-7 8z" fill="#f3b8b0"/><path d="M146 202c-2 8-12 8-14 2m14-2c2 8 12 8 14 2M90 190l-26-5m26 14l-26 4M202 190l26-5m-26 14l26 4" fill="none" stroke="#2f2545" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g class="pet pet-bunny" data-say="Хрум-хрум!|Де моя морквинка?"><!-- кролик -->
+            <ellipse cx="428" cy="168" rx="13" ry="42" fill="#f5d9c2" transform="rotate(-8 428 168)"/><ellipse cx="462" cy="168" rx="13" ry="42" fill="#f5d9c2" transform="rotate(10 462 168)"/>
+            <ellipse cx="428" cy="172" rx="6" ry="30" fill="#f3b8b0" transform="rotate(-8 428 172)"/><ellipse cx="462" cy="172" rx="6" ry="30" fill="#f3b8b0" transform="rotate(10 462 172)"/>
+            <path d="M402 300c-4-40 10-62 43-62s47 22 43 62z" fill="#f5d9c2"/><ellipse cx="445" cy="228" rx="42" ry="36" fill="#f5d9c2"/>
+            <circle class="pupil" cx="428" cy="222" r="6" fill="#2f2545"/><circle class="pupil" cx="462" cy="222" r="6" fill="#2f2545"/><path d="M440 236h10l-5 6z" fill="#e58f86"/><path d="M445 242c-2 6-9 6-11 1m11-1c2 6 9 6 11 1" fill="none" stroke="#2f2545" stroke-width="3" stroke-linecap="round"/>
+        </g>
+    </svg>
+</section>
+<div class="stats">
+    <div class="stat"><i class="bi bi-calendar-check"></i><div class="value">@Model.TodayAppointments</div><div class="label">Прийомів сьогодні</div></div>
+    <div class="stat"><i class="bi bi-heart"></i><div class="value">@Model.Patients</div><div class="label">Пацієнтів</div></div>
+    <div class="stat"><i class="bi bi-people"></i><div class="value">@Model.Owners</div><div class="label">Клієнтів</div></div>
+    <div class="stat"><i class="bi bi-graph-up-arrow"></i><div class="value">@Ui.Money(Model.MonthRevenue)</div><div class="label">Надходження за місяць</div></div>
+    <div class="stat"><i class="bi bi-exclamation-diamond"></i><div class="value text-danger">@Ui.Money(Model.TotalDebt)</div><div class="label">Борги клієнтів</div></div>
 </div>
 <div class="row g-3">
     <div class="col-lg-7">
         <div class="card p-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h5 class="mb-0">Розклад на сьогодні</h5>
+                @if (!User.IsInRole(AppRoles.Doctor)) {
                 <a class="btn btn-sm btn-primary" asp-controller="Appointments" asp-action="Book"><i class="bi bi-plus-lg"></i> Записати</a>
+                }
             </div>
             <table class="table table-sm align-middle mb-0">
                 <thead><tr><th>Час</th><th>Каб.</th><th>Лікар</th><th>Пацієнт</th><th>Причина</th><th></th></tr></thead>
@@ -21,9 +65,9 @@
                 @foreach (var s in Model.Today)
                 {
                     <tr><td>@s.TimeFrom–@s.TimeTo</td><td>@s.RoomNumber</td><td>@s.Doctor</td><td>@s.Patient</td><td class="small">@s.Reason</td>
-                        <td><a class="btn btn-sm btn-outline-success" asp-controller="Appointments" asp-action="Complete" asp-route-id="@s.AppointmentId">Прийняти</a></td></tr>
+                        <td>@if (!User.IsInRole(AppRoles.Registrar)) {<a class="btn btn-sm btn-outline-success" asp-controller="Appointments" asp-action="Complete" asp-route-id="@s.AppointmentId">Прийняти</a>}</td></tr>
                 }
-                @if (!Model.Today.Any()) { <tr><td colspan="6" class="text-muted">На сьогодні записів немає</td></tr> }
+                @if (!Model.Today.Any()) { <tr><td colspan="6"><div class="empty">На сьогодні записів немає</div></td></tr> }
                 </tbody>
             </table>
         </div>

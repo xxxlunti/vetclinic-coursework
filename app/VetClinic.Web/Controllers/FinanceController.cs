@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VetClinic.Web.Data;
 using VetClinic.Web.Models;
@@ -11,7 +12,7 @@ public class FinanceController : BaseController
 
     public async Task<IActionResult> Index() => View(await _repo.GetDebtorsAsync());
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> Pay(PaymentForm f, int ownerId)
     {
         if (ModelState.IsValid)

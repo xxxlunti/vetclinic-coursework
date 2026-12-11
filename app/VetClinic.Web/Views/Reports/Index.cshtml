@@ -30,7 +30,7 @@
         {
             var pct = catTotal == 0 ? 0 : 100 * c.Revenue / catTotal;
             <div class="d-flex justify-content-between small"><span>@c.Category</span><span>@Ui.Money(c.Revenue) (@pct.ToString("F1")%)</span></div>
-            <div class="progress mb-2" style="height:8px"><div class="progress-bar" style="width:@pct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)%;background:#0f766e"></div></div>
+            <div class="progress mb-2" style="height:8px"><div class="progress-bar" style="width:@pct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
         }
     </div></div>
     <div class="col-lg-7"><div class="card p-3">

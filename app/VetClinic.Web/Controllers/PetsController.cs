@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using VetClinic.Web.Data;
@@ -25,12 +26,14 @@ public class PetsController : BaseController
         return View(card);
     }
 
+    [Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> Create(int? ownerId)
     {
         await FillLookups();
         return View("Edit", new PetForm { OwnerId = ownerId ?? 0 });
     }
 
+    [Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> Edit(int id)
     {
         var p = await _repo.GetPetAsync(id);
@@ -39,7 +42,7 @@ public class PetsController : BaseController
         return View(p);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> Save(PetForm f)
     {
         if (ModelState.IsValid)

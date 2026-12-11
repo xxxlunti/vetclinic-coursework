@@ -4,31 +4,49 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] — ВетКлініка</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>(function(){var t;try{t=localStorage.getItem("vc-theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+@using System.Security.Claims
 @{
     string Active(string c) => (string?)ViewContext.RouteData.Values["controller"] == c ? "active" : "";
+    var role = User.FindFirstValue(ClaimTypes.Role);
 }
-<div class="d-flex">
-    <nav class="sidebar d-flex flex-column p-3">
-        <a class="brand mb-4" asp-controller="Home" asp-action="Index">
-            <i class="bi bi-heart-pulse-fill"></i> ВетКлініка
-        </a>
-        <ul class="nav nav-pills flex-column gap-1">
-            <li><a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i> Головна</a></li>
-            <li><a class="nav-link @Active("Appointments")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar-week"></i> Розклад</a></li>
-            <li><a class="nav-link @Active("Pets")" asp-controller="Pets" asp-action="Index"><i class="bi bi-heart"></i> Пацієнти</a></li>
-            <li><a class="nav-link @Active("Owners")" asp-controller="Owners" asp-action="Index"><i class="bi bi-people"></i> Власники</a></li>
-            <li><a class="nav-link @Active("Finance")" asp-controller="Finance" asp-action="Index"><i class="bi bi-cash-coin"></i> Боржники</a></li>
-            <li><a class="nav-link @Active("Reports")" asp-controller="Reports" asp-action="Index"><i class="bi bi-bar-chart-line"></i> Звіти</a></li>
-            <li><a class="nav-link @Active("Backup")" asp-controller="Backup" asp-action="Index"><i class="bi bi-shield-check"></i> Резервні копії</a></li>
+<header class="topbar">
+    <nav class="navbar navbar-light navbar-expand-xl shell">
+        <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark"></span><span>Вет<b>Клініка</b></span></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Меню"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav ms-auto gap-1">
+            <li class="nav-item"><a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i> Головна</a></li>
+            <li class="nav-item"><a class="nav-link @Active("Appointments")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar-week"></i> Розклад</a></li>
+            <li class="nav-item"><a class="nav-link @Active("Pets")" asp-controller="Pets" asp-action="Index"><i class="bi bi-heart"></i> Пацієнти</a></li>
+            <li class="nav-item"><a class="nav-link @Active("Owners")" asp-controller="Owners" asp-action="Index"><i class="bi bi-people"></i> Власники</a></li>
+            <li class="nav-item"><a class="nav-link @Active("Finance")" asp-controller="Finance" asp-action="Index"><i class="bi bi-cash-coin"></i> Боржники</a></li>
+            <li class="nav-item"><a class="nav-link @Active("Reports")" asp-controller="Reports" asp-action="Index"><i class="bi bi-bar-chart-line"></i> Звіти</a></li>
+            @if (role == AppRoles.Admin)
+            {
+                <li class="nav-item"><a class="nav-link @Active("Backup")" asp-controller="Backup" asp-action="Index"><i class="bi bi-shield-check"></i> Резервні копії</a></li>
+            }
         </ul>
-        <div class="mt-auto small text-white-50">PostgreSQL · ASP.NET Core 8<br/>Курсова робота, 4КІ1</div>
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Змінити тему"><i class="bi bi-moon-stars-fill"></i></button>
+        <div class="user-chip" title="@User.FindFirstValue(ClaimTypes.GivenName)">
+            <i class="bi bi-person-circle"></i>
+            <span><b>@User.Identity?.Name</b><small>@AppRoles.Title(role)</small></span>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button class="btn btn-sm btn-link" title="Вийти"><i class="bi bi-box-arrow-right"></i></button>
+            </form>
+        </div>
+        </div>
     </nav>
-    <main class="flex-grow-1 p-4">
+</header>
+<main class="shell">
         @if (TempData["Success"] is string ok)
         {
             <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle"></i> @ok
@@ -40,10 +58,11 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         }
         @RenderBody()
-    </main>
-</div>
+</main>
+<footer class="foot"><div class="shell"><span>ВетКлініка · облік пацієнтів і прийомів</span><span>PostgreSQL · ASP.NET Core 8 · Курсова робота, 4КІ1</span></div></footer>
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

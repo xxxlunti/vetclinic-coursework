@@ -1,0 +1,104 @@
+ setseed 
+---------
+ 
+(1 row)
+
+ owners |  pets  
+--------+--------
+ 200150 | 200205
+(1 row)
+
+===== ДО (без pg_trgm): пошук «грущук» =====
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=88.053..91.645 rows=1 loops=1)
+   ->  HashAggregate (actual time=87.963..91.614 rows=616 loops=1)
+         Group Key: owners.owner_id
+         Batches: 1  Memory Usage: 145kB
+         ->  Gather (actual time=86.600..91.435 rows=616 loops=1)
+               Workers Planned: 2
+               Workers Launched: 2
+               ->  Parallel Append (actual time=56.157..84.623 rows=205 loops=3)
+                     ->  Parallel Seq Scan on owners (actual time=0.089..28.528 rows=205 loops=3)
+                           Filter: ((last_name)::text ~~* '%грущук%'::text)
+                           Rows Removed by Filter: 66511
+                     ->  Parallel Seq Scan on owners owners_1 (actual time=72.354..72.354 rows=0 loops=1)
+                           Filter: ((first_name)::text ~~* '%грущук%'::text)
+                           Rows Removed by Filter: 200150
+                     ->  Parallel Seq Scan on owners owners_2 (actual time=8.803..8.803 rows=0 loops=2)
+                           Filter: ((phone)::text ~~ '%грущук%'::text)
+                           Rows Removed by Filter: 100075
+                     ->  Parallel Seq Scan on pets (actual time=78.236..78.236 rows=0 loops=1)
+                           Filter: ((name)::text ~~* '%грущук%'::text)
+                           Rows Removed by Filter: 200205
+ Planning Time: 0.419 ms
+ Execution Time: 91.710 ms
+(22 rows)
+
+===== ДО (без pg_trgm): пошук за фрагментом телефону «0123» =====
+                               QUERY PLAN                               
+------------------------------------------------------------------------
+ Aggregate (actual time=19.755..19.757 rows=1 loops=1)
+   ->  Seq Scan on owners (actual time=0.025..19.699 rows=1140 loops=1)
+         Filter: ((phone)::text ~~ '%0123%'::text)
+         Rows Removed by Filter: 199010
+ Planning Time: 0.126 ms
+ Execution Time: 19.782 ms
+(6 rows)
+
+Time: 462.483 ms
+Time: 230.271 ms
+Time: 337.216 ms
+Time: 317.044 ms
+===== ПІСЛЯ (pg_trgm): пошук «грущук» =====
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=1.556..1.558 rows=1 loops=1)
+   ->  HashAggregate (actual time=1.484..1.528 rows=616 loops=1)
+         Group Key: owners.owner_id
+         Batches: 1  Memory Usage: 97kB
+         ->  Append (actual time=0.382..1.380 rows=616 loops=1)
+               ->  Bitmap Heap Scan on owners (actual time=0.382..1.312 rows=616 loops=1)
+                     Recheck Cond: ((last_name)::text ~~* '%грущук%'::text)
+                     Heap Blocks: exact=559
+                     ->  Bitmap Index Scan on ix_owners_last_trgm (actual time=0.322..0.322 rows=616 loops=1)
+                           Index Cond: ((last_name)::text ~~* '%грущук%'::text)
+               ->  Bitmap Heap Scan on owners owners_1 (actual time=0.009..0.009 rows=0 loops=1)
+                     Recheck Cond: ((first_name)::text ~~* '%грущук%'::text)
+                     ->  Bitmap Index Scan on ix_owners_first_trgm (actual time=0.008..0.008 rows=0 loops=1)
+                           Index Cond: ((first_name)::text ~~* '%грущук%'::text)
+               ->  Bitmap Heap Scan on owners owners_2 (actual time=0.009..0.009 rows=0 loops=1)
+                     Recheck Cond: ((phone)::text ~~ '%грущук%'::text)
+                     ->  Bitmap Index Scan on ix_owners_phone_trgm (actual time=0.008..0.008 rows=0 loops=1)
+                           Index Cond: ((phone)::text ~~ '%грущук%'::text)
+               ->  Bitmap Heap Scan on pets (actual time=0.009..0.009 rows=0 loops=1)
+                     Recheck Cond: ((name)::text ~~* '%грущук%'::text)
+                     ->  Bitmap Index Scan on ix_pets_name_trgm (actual time=0.008..0.008 rows=0 loops=1)
+                           Index Cond: ((name)::text ~~* '%грущук%'::text)
+ Planning Time: 0.366 ms
+ Execution Time: 1.630 ms
+(24 rows)
+
+===== ПІСЛЯ (pg_trgm): пошук за фрагментом телефону «0123» =====
+                                             QUERY PLAN                                             
+----------------------------------------------------------------------------------------------------
+ Aggregate (actual time=0.380..0.380 rows=1 loops=1)
+   ->  Bitmap Heap Scan on owners (actual time=0.136..0.331 rows=1140 loops=1)
+         Recheck Cond: ((phone)::text ~~ '%0123%'::text)
+         Rows Removed by Index Recheck: 19
+         Heap Blocks: exact=49
+         ->  Bitmap Index Scan on ix_owners_phone_trgm (actual time=0.127..0.127 rows=1159 loops=1)
+               Index Cond: ((phone)::text ~~ '%0123%'::text)
+ Planning Time: 0.070 ms
+ Execution Time: 0.394 ms
+(9 rows)
+
+===== Розмір індексів =====
+        index         |  size   
+----------------------+---------
+ ix_owners_last_trgm  | 4216 kB
+ ix_owners_first_trgm | 1896 kB
+ ix_owners_phone_trgm | 4856 kB
+ ix_pets_name_trgm    | 2560 kB
+(4 rows)
+

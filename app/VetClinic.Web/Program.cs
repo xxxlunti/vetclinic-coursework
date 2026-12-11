@@ -1,4 +1,7 @@
 using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
 using Npgsql;
@@ -21,9 +24,24 @@ var builder = WebApplication.CreateBuilder(args);
 var connString = builder.Configuration.GetConnectionString("VetClinic")
     ?? throw new InvalidOperationException("Не задано рядок підключення 'VetClinic' в appsettings.json");
 builder.Services.AddSingleton(NpgsqlDataSource.Create(connString));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<DbSession>();          // з'єднання з роллю користувача (SET ROLE)
 builder.Services.AddScoped<ClinicRepository>();
 builder.Services.AddScoped<BackupService>();
-builder.Services.AddControllersWithViews();
+
+// Вхід за логіном і паролем (cookie). Без входу доступна лише сторінка /Account/Login.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.LoginPath = "/Account/Login";
+        o.AccessDeniedPath = "/Account/Denied";
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);
+        o.SlidingExpiration = true;
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SameSite = SameSiteMode.Strict;
+    });
+builder.Services.AddControllersWithViews(o =>
+    o.Filters.Add(new AuthorizeFilter(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())));
 // Кирилиця в HTML без перетворення на &#x...; сутності
 builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
@@ -35,6 +53,7 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseStaticFiles();
 app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(

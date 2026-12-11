@@ -3,8 +3,10 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="page-title mb-0">Розклад прийомів</h2>
     <div class="d-flex gap-2">
+        @if (!User.IsInRole(AppRoles.Doctor)) {
         <form asp-action="MarkNoShows" method="post"><button class="btn btn-outline-danger" title="Процедура vet.sp_mark_no_shows"><i class="bi bi-person-x"></i> Позначити неявки</button></form>
         <a class="btn btn-primary" asp-action="Book"><i class="bi bi-calendar-plus"></i> Записати на прийом</a>
+        }
     </div>
 </div>
 <form class="card p-3 mb-3 row g-2 flex-row" method="get">
@@ -23,9 +25,13 @@
             <td>@s.Owner<br/><span class="small text-muted">@s.Phone</span></td><td class="small">@s.Reason</td>
             <td><span class="badge badge-status @Ui.StatusBadge(s.Status)">@s.Status</span></td>
             <td class="text-nowrap">
+                @if (!User.IsInRole(AppRoles.Registrar)) {
                 <a class="btn btn-sm btn-outline-success" asp-action="Complete" asp-route-id="@s.AppointmentId" title="Завершити прийом"><i class="bi bi-clipboard2-pulse"></i></a>
+                }
+                @if (!User.IsInRole(AppRoles.Doctor) && s.Status == "заплановано") {
                 <form asp-action="Cancel" asp-route-id="@s.AppointmentId" method="post" class="d-inline">
                     <button class="btn btn-sm btn-outline-secondary" title="Скасувати" onclick="return confirm('Скасувати прийом?')"><i class="bi bi-x-lg"></i></button></form>
+                }
             </td></tr>
     }
     @if (!Model.Any()) { <tr><td colspan="9" class="text-muted">Записів немає</td></tr> }

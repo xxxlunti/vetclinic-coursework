@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VetClinic.Web.Data;
+using VetClinic.Web.Models;
 
 namespace VetClinic.Web.Controllers;
 
@@ -16,7 +18,7 @@ public class ReportsController : BaseController
         return View();
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Admin)]
     public async Task<IActionResult> Refresh()
     {
         await TryDb(() => _repo.RefreshRevenueAsync(), "Матеріалізоване представлення оновлено");

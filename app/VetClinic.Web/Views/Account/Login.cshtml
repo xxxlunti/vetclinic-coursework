@@ -1,0 +1,39 @@
+@model LoginForm
+@{ ViewData["Title"] = "Вхід"; Layout = null; }
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Вхід — ВетКлініка</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>(function(){var t;try{t=localStorage.getItem("vc-theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-page d-flex align-items-center justify-content-center">
+<form asp-action="Login" method="post" class="card p-4 login-card">
+    <div class="text-center mb-3">
+        <div class="login-logo"><span class="brand-mark"></span></div>
+        <h1 class="h4 brand mt-2 mb-0">Вет<b>Клініка</b></h1>
+        <div class="text-muted small">Облік пацієнтів і прийомів</div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="mb-3"><label asp-for="Login" class="form-label"></label>
+        <input asp-for="Login" class="form-control" autocomplete="username" autofocus />
+        <span asp-validation-for="Login" class="text-danger small"></span></div>
+    <div class="mb-3"><label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="text-danger small"></span></div>
+    <button class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right"></i> Увійти</button>
+    <div class="text-muted small mt-3">
+        Навчальні облікові записи: <code>admin</code> / <code>Admin#2026</code>,
+        <code>reception</code> / <code>Reception#2026</code>, <code>dr.kovalenko</code> / <code>Doctor#2026</code>
+    </div>
+</form>
+</body>
+</html>

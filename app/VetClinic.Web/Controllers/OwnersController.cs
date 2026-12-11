@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VetClinic.Web.Data;
 using VetClinic.Web.Models;
@@ -24,15 +25,17 @@ public class OwnersController : BaseController
         return View(o);
     }
 
+    [Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public IActionResult Create() => View("Edit", new OwnerForm());
 
+    [Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> Edit(int id)
     {
         var o = await _repo.GetOwnerAsync(id);
         return o == null ? NotFound() : View(o);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> Save(OwnerForm f)
     {
         if (!ModelState.IsValid) return View("Edit", f);

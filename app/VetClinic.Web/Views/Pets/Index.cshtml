@@ -17,7 +17,7 @@
     @foreach (var p in Model)
     {
         <tr class="@(p.IsDeceased ? "text-muted" : "")">
-            <td><a asp-action="Details" asp-route-id="@p.PetId" class="fw-semibold">@p.PetName</a> @(p.IsDeceased ? "✝" : "")</td>
+            <td class="text-nowrap"><span class="pet-ava" aria-hidden="true">@Ui.SpeciesIcon(p.Species)</span><a asp-action="Details" asp-route-id="@p.PetId">@p.PetName</a> @(p.IsDeceased ? "✝" : "")</td>
             <td>@p.Species</td><td>@p.Breed</td><td>@p.Sex</td><td>@p.Age</td>
             <td><a asp-controller="Owners" asp-action="Details" asp-route-id="@p.OwnerId">@p.OwnerName</a></td><td>@p.OwnerPhone</td>
             <td class="small">@p.LastDiagnosis</td></tr>

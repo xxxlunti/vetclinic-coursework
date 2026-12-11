@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VetClinic.Web.Data;
+using VetClinic.Web.Models;
 
 namespace VetClinic.Web.Controllers;
 
+[Authorize(Roles = AppRoles.Admin)]
 public class BackupController : BaseController
 {
     private readonly BackupService _svc;

@@ -41,6 +41,7 @@ public abstract class BaseController : Controller
                 PostgresErrorCodes.ForeignKeyViolation => "Операцію заборонено: існують пов'язані записи.",
                 PostgresErrorCodes.CheckViolation      => ex.ConstraintName != null && CheckMessages.TryGetValue(ex.ConstraintName, out var m) ? m
                                                     : ex.MessageText.Contains("violates") ? $"Порушено обмеження {ex.ConstraintName}." : ex.MessageText,
+                PostgresErrorCodes.InsufficientPrivilege => "Недостатньо прав для цієї дії у вашої ролі (PostgreSQL відмовив у доступі).",
                 PostgresErrorCodes.ExclusionViolation  => ex.MessageText.StartsWith("Лікар") ? ex.MessageText : "Лікар або кабінет уже зайняті в цей час.",
                 _ => ex.MessageText
             };

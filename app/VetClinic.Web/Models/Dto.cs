@@ -260,3 +260,37 @@ public class PaymentForm
     public decimal Amount { get; set; }
     public string Method { get; set; } = "картка";
 }
+
+// ===================== Вхід у застосунок =====================
+public class LoginForm
+{
+    [Required(ErrorMessage = "Вкажіть логін")] [Display(Name = "Логін")] public string Login { get; set; } = "";
+    [Required(ErrorMessage = "Вкажіть пароль")] [DataType(DataType.Password)] [Display(Name = "Пароль")]
+    public string Password { get; set; } = "";
+    public string? ReturnUrl { get; set; }
+}
+
+public class AppUser
+{
+    public int UserId { get; set; }
+    public string Login { get; set; } = "";
+    public string FullName { get; set; } = "";
+    public string AppRole { get; set; } = "";
+    public int? VetId { get; set; }
+}
+
+/// <summary>Назви ролей застосунку для атрибутів [Authorize(Roles = ...)].</summary>
+public static class AppRoles
+{
+    public const string Registrar = "registrar";
+    public const string Doctor = "doctor";
+    public const string Admin = "admin";
+
+    public static string Title(string? role) => role switch
+    {
+        Registrar => "реєстратор",
+        Doctor => "лікар",
+        Admin => "адміністратор",
+        _ => "—"
+    };
+}

@@ -178,7 +178,7 @@ COMMENT ON MATERIALIZED VIEW vet.mv_monthly_revenue IS
 -- щоб користувачі з роллю vet_admin могли оновлювати дані без прав власника
 CREATE OR REPLACE PROCEDURE vet.sp_refresh_reports()
 LANGUAGE sql SECURITY DEFINER
-SET search_path = vet, pg_temp
+SET search_path = pg_catalog, pg_temp
 AS $$
     REFRESH MATERIALIZED VIEW CONCURRENTLY vet.mv_monthly_revenue;
 $$;

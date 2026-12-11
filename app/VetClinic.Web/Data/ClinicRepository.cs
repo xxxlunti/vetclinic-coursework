@@ -11,11 +11,12 @@ namespace VetClinic.Web.Data;
 /// </summary>
 public class ClinicRepository
 {
-    private readonly NpgsqlDataSource _db;
+    private readonly DbSession _db;
 
-    public ClinicRepository(NpgsqlDataSource db) => _db = db;
+    public ClinicRepository(DbSession db) => _db = db;
 
-    private NpgsqlConnection Open() => _db.OpenConnection();
+    /// <summary>З'єднання з правами ролі поточного користувача (див. DbSession).</summary>
+    private NpgsqlConnection Open() => _db.Open();
 
     // ===================== Головна панель =====================
     public async Task<Dashboard> GetDashboardAsync()
@@ -180,12 +181,14 @@ public class ClinicRepository
              ORDER BY s.visit_date, s.time_from", new { day = day?.Date, vetId });
     }
 
-    public async Task<IEnumerable<Slot>> GetFreeSlotsAsync(int vetId, DateTime day)
+    /// <summary>Вільні слоти з урахуванням графіка лікаря і зайнятості кабінету.</summary>
+    public async Task<IEnumerable<Slot>> GetFreeSlotsAsync(int vetId, DateTime day, short? roomId)
     {
         await using var c = Open();
         return await c.QueryAsync<Slot>(@"
             SELECT slot_start, to_char(slot_start AT TIME ZONE 'Europe/Kyiv', 'HH24:MI') AS label
-              FROM vet.fn_vet_free_slots(@vetId, @day::date, 30)", new { vetId, day = day.Date });
+              FROM vet.fn_vet_free_slots(@vetId, @day::date, 30, @roomId::smallint)",
+            new { vetId, day = day.Date, roomId });
     }
 
     /// <summary>Виклик збереженої процедури vet.sp_book_appointment з INOUT-параметром.</summary>

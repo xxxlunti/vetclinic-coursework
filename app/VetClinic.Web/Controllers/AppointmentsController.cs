@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using VetClinic.Web.Data;
@@ -19,7 +20,7 @@ public class AppointmentsController : BaseController
     }
 
     // Запис на прийом: крок 1 — пацієнт, лікар, дата; крок 2 — вибір вільного слота
-    [HttpGet]
+    [HttpGet, Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> Book(BookingForm? f, int? petId)
     {
         f ??= new BookingForm();
@@ -29,7 +30,7 @@ public class AppointmentsController : BaseController
         return View(f);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> Book(BookingForm f)
     {
         if (f.SlotStart == null) ModelState.AddModelError(nameof(f.SlotStart), "Оберіть вільний час");
@@ -46,13 +47,14 @@ public class AppointmentsController : BaseController
         return View(f);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> Cancel(int id, string? note)
     {
         await TryDb(() => _repo.CancelAsync(id, note), $"Прийом № {id} скасовано");
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = AppRoles.Doctor + "," + AppRoles.Admin)]
     public async Task<IActionResult> Complete(int id)
     {
         var f = await _repo.GetCompleteFormAsync(id);
@@ -61,7 +63,7 @@ public class AppointmentsController : BaseController
         return View(f);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Doctor + "," + AppRoles.Admin)]
     public async Task<IActionResult> Complete(CompleteForm f)
     {
         if (ModelState.IsValid &&
@@ -71,7 +73,7 @@ public class AppointmentsController : BaseController
         return View(f);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = AppRoles.Registrar + "," + AppRoles.Admin)]
     public async Task<IActionResult> MarkNoShows()
     {
         int n = 0;
@@ -85,6 +87,7 @@ public class AppointmentsController : BaseController
         ViewBag.Pets  = new SelectList(await _repo.LookupAsync("pets"), "Id", "Name", f.PetId);
         ViewBag.Vets  = new SelectList(await _repo.LookupAsync("vets"), "Id", "Name", f.VetId);
         ViewBag.Rooms = new SelectList(await _repo.LookupAsync("rooms"), "Id", "Name", f.RoomId);
-        ViewBag.Slots = f.VetId > 0 ? await _repo.GetFreeSlotsAsync(f.VetId, f.Day) : Enumerable.Empty<Slot>();
+        ViewBag.Slots = f.VetId > 0 ? await _repo.GetFreeSlotsAsync(f.VetId, f.Day, f.RoomId > 0 ? f.RoomId : null)
+                                    : Enumerable.Empty<Slot>();
     }
 }

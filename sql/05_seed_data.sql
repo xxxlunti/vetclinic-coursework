@@ -7,7 +7,7 @@
 SET search_path TO vet, public;
 SET client_min_messages = warning;
 
-TRUNCATE vet.audit_log, vet.payments, vet.vaccinations, vet.prescriptions, vet.stock_receipts,
+TRUNCATE vet.audit_log, vet.app_users, vet.vet_schedules, vet.payments, vet.vaccinations, vet.prescriptions, vet.stock_receipts,
          vet.appointment_services, vet.medical_records, vet.appointments,
          vet.pets, vet.owners, vet.veterinarians, vet.medications, vet.services,
          vet.rooms, vet.specializations, vet.breeds, vet.species
@@ -53,6 +53,30 @@ INSERT INTO vet.veterinarians
  ('Шевчук',    'Наталія',  'Ігорівна',     4, '+380965556677', 'shevchuk@vetclinic.ua',  'ВЛ-2017-0751', '2017-11-20'),
  ('Поліщук',   'Максим',   'Сергійович',   6, '+380686667788', 'polishchuk@vetclinic.ua','ВЛ-2021-1502', '2021-08-16'),
  ('Гуменюк',   'Василь',   'Степанович',   5, '+380977778899', 'gumeniuk@vetclinic.ua',  'ВЛ-2010-0093', '2010-04-01');
+
+-- Графік роботи лікарів (isodow: 1 = Пн … 7 = Нд; неділя — вихідний)
+INSERT INTO vet.vet_schedules (vet_id, isodow, work_from, work_to)
+SELECT v.vet_id, d, f::time, t::time
+  FROM (VALUES
+        -- лікар, дні тижня, будні з–до, субота з–до
+        (1, '{1,2,3,4,5,6}'::int[], '08:00', '20:00', '09:00', '19:00'),
+        (2, '{1,2,3,4,5,6}',        '09:00', '20:00', '09:00', '20:00'),
+        (3, '{1,2,3,4,5,6}',        '08:00', '20:00', '09:00', '19:00'),
+        (4, '{1,2,3,4,5,6}',        '09:00', '18:00', '09:00', '18:00'),
+        (5, '{1,3,5}',              '09:00', '18:00', NULL,    NULL),     -- офтальмолог: Пн/Ср/Пт
+        (6, '{1,2,3,4,5,6}',        '09:00', '18:00', '09:00', '18:00'),
+        (7, '{2,4,6}',              '09:00', '19:00', '09:00', '19:00')   -- стоматолог: Вт/Чт/Сб
+       ) AS v(vet_id, days, wd_from, wd_to, sat_from, sat_to)
+ CROSS JOIN LATERAL unnest(v.days) AS d
+ CROSS JOIN LATERAL (SELECT CASE WHEN d = 6 THEN v.sat_from ELSE v.wd_from END AS f,
+                            CASE WHEN d = 6 THEN v.sat_to   ELSE v.wd_to   END AS t) ft;
+
+-- Користувачі веб-застосунку (паролі навчальні; зберігаються як bcrypt-хеш)
+INSERT INTO vet.app_users (login, password_hash, full_name, app_role, vet_id) VALUES
+ ('admin',        public.crypt('Admin#2026',     public.gen_salt('bf', 8)), 'Адміністратор клініки',      'admin',     NULL),
+ ('reception',    public.crypt('Reception#2026', public.gen_salt('bf', 8)), 'Реєстратор Олена Литвин',    'registrar', NULL),
+ ('dr.kovalenko', public.crypt('Doctor#2026',    public.gen_salt('bf', 8)), 'Коваленко Ірина Петрівна',   'doctor',    1),
+ ('dr.bondar',    public.crypt('Doctor#2026',    public.gen_salt('bf', 8)), 'Бондар Андрій Миколайович',  'doctor',    2);
 
 INSERT INTO vet.services (name, category, price, duration_min) VALUES
  ('Первинний огляд',                       'Огляд',        450, 30),
@@ -383,12 +407,19 @@ BEGIN
                     WHEN r < 0.11 THEN 'неявка'
                     ELSE 'завершено' END;
 
-                INSERT INTO vet.appointments (pet_id, vet_id, room_id, starts_at, ends_at, status, reason, created_at)
+                -- Прийом проходить той самий життєвий цикл, що й у реальній роботі:
+                -- заплановано → (скасовано | неявка | триває → завершено)
+                INSERT INTO vet.appointments (pet_id, vet_id, room_id, starts_at, ends_at, reason, created_at)
                 VALUES (p.pet_id, v.vet_id, v.room_id, st, st + make_interval(mins => t.minutes),
-                        a_status, t.reason, st - make_interval(days => 1 + floor(random()*10)::int))
+                        t.reason, st - make_interval(days => 1 + floor(random()*10)::int))
                 RETURNING appointment_id INTO a_id;
 
+                IF a_status IN ('скасовано', 'неявка') THEN
+                    UPDATE vet.appointments SET status = a_status WHERE appointment_id = a_id;
+                END IF;
                 CONTINUE WHEN a_status <> 'завершено';
+
+                UPDATE vet.appointments SET status = 'триває' WHERE appointment_id = a_id;
 
                 -- медичний запис
                 w := CASE p.species_id
@@ -443,6 +474,8 @@ BEGIN
                         VALUES (p.pet_id, 2, v.vet_id, a_id, d, 'R' || to_char(d, 'YYMM') || '02');
                     END IF;
                 END IF;
+
+                UPDATE vet.appointments SET status = 'завершено' WHERE appointment_id = a_id;
 
                 -- оплата: ~90 % повністю, ~5 % частково, ~5 % борг
                 total := vet.fn_appointment_total(a_id);

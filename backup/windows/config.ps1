@@ -3,8 +3,8 @@
 #  Курсова робота «Облік пацієнтів і прийомів ветеринарної клініки»
 # =====================================================================
 $PgVersion   = "16"
-$PgBin       = "C:\Program Files\PostgreSQL\$PgVersion\bin"
-$PgData      = "C:\Program Files\PostgreSQL\$PgVersion\data"
+$PgBin       = "D:\PostgreSQL\$PgVersion\bin"
+$PgData      = "D:\PostgreSQL\$PgVersion\data"
 $PgService   = "postgresql-x64-$PgVersion"
 $PgHost      = "localhost"
 $PgPort      = 5432

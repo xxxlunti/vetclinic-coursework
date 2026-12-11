@@ -5,7 +5,7 @@
     var vacc = (IEnumerable<VaccinationRow>)ViewBag.Vaccinations;
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="page-title mb-0"><i class="bi bi-heart"></i> @Model.PetName @(Model.IsDeceased ? "✝" : "")</h2>
+    <h2 class="page-title mb-0"><span class="pet-ava" aria-hidden="true">@Ui.SpeciesIcon(Model.Species)</span> @Model.PetName @(Model.IsDeceased ? "✝" : "")</h2>
     <div><a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.PetId"><i class="bi bi-pencil"></i> Редагувати</a>
         @if (!Model.IsDeceased) { <a class="btn btn-primary" asp-controller="Appointments" asp-action="Book" asp-route-petId="@Model.PetId"><i class="bi bi-calendar-plus"></i> Записати на прийом</a> }</div>
 </div>

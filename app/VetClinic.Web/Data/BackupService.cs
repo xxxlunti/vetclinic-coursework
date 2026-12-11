@@ -11,10 +11,10 @@ namespace VetClinic.Web.Data;
 /// </summary>
 public class BackupService
 {
-    private readonly NpgsqlDataSource _db;
+    private readonly DbSession _db;
     private readonly IConfiguration _cfg;
 
-    public BackupService(NpgsqlDataSource db, IConfiguration cfg)
+    public BackupService(DbSession db, IConfiguration cfg)
     {
         _db = db;
         _cfg = cfg;
@@ -24,7 +24,7 @@ public class BackupService
 
     public async Task<ArchiverStatus> GetStatusAsync()
     {
-        await using var c = _db.OpenConnection();
+        await using var c = _db.Open();
         return await c.QuerySingleAsync<ArchiverStatus>(@"
             SELECT a.archived_count, a.last_archived_wal,
                    a.last_archived_time AT TIME ZONE 'Europe/Kyiv' AS last_archived_time,
@@ -36,13 +36,16 @@ public class BackupService
               FROM pg_stat_archiver a");
     }
 
-    /// <summary>Іменована точка відновлення — ціль для recovery_target_name.</summary>
+    /// <summary>
+    /// Іменована точка відновлення — ціль для recovery_target_name.
+    /// Викликається обгортка vet.fn_create_restore_point (SECURITY DEFINER, власник
+    /// vet_backup_ops): у самого застосунку немає прав на pg_create_restore_point
+    /// і pg_switch_wal, а виконати обгортку може лише роль vet_admin.
+    /// </summary>
     public async Task<string> CreateRestorePointAsync(string name)
     {
-        await using var c = _db.OpenConnection();
-        var lsn = await c.ExecuteScalarAsync<string>("SELECT pg_create_restore_point(@name)::text", new { name });
-        // закриваємо поточний WAL-сегмент, щоб точка одразу потрапила в архів
-        await c.ExecuteAsync("SELECT pg_switch_wal()");
+        await using var c = _db.Open();
+        var lsn = await c.ExecuteScalarAsync<string>("SELECT vet.fn_create_restore_point(@name)", new { name });
         return lsn ?? "";
     }
 
